@@ -163,6 +163,28 @@ pub(crate) fn local_now() -> LocalTime {
     }
 }
 
+/// Now, in the page's time zone (`web/`), which says how many minutes east of UTC it is.
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn local_now() -> LocalTime {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default();
+    let east = std::env::var("WEB_UTC_OFFSET")
+        .ok()
+        .and_then(|minutes| minutes.parse::<i64>().ok())
+        .unwrap_or(0);
+    let c = benilla_ui::civil::from_unix(now.as_secs() as i64 + east * 60);
+    LocalTime {
+        year: c.year as u32,
+        month: c.month,
+        day: c.day,
+        hour: c.hour,
+        min: c.min,
+        sec: c.sec,
+        milli: now.subsec_millis(),
+    }
+}
+
 /// Now, in the process's time zone.
 #[cfg(unix)]
 pub(crate) fn local_now() -> LocalTime {

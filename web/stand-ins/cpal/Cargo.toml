@@ -1,0 +1,12 @@
+[package]
+name = "cpal"
+version = "0.17.1"
+edition = "2021"
+
+[features]
+default = []
+# Named by who else depends on cpal; there is one way to sound here.
+wasm-bindgen = []
+
+[dependencies]
+dasp_sample = "0.11"

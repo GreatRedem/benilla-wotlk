@@ -189,6 +189,27 @@ impl ReaderPool {
     }
 }
 
+/// The page (`web/`) has neither system's positional read: one handle, moved and read under a lock.
+#[cfg(target_arch = "wasm32")]
+struct ReaderPool {
+    file: std::sync::Mutex<File>,
+}
+
+#[cfg(target_arch = "wasm32")]
+impl ReaderPool {
+    fn new(_path: PathBuf, file: File) -> Self {
+        Self {
+            file: std::sync::Mutex::new(file),
+        }
+    }
+
+    fn read_exact_at(&self, offset: u64, buf: &mut [u8]) -> io::Result<()> {
+        let mut file = self.file.lock().unwrap_or_else(|p| p.into_inner());
+        file.seek(SeekFrom::Start(offset))?;
+        file.read_exact(buf)
+    }
+}
+
 /// An open MPQ archive, a cheap `Clone + Send + Sync` handle.
 #[derive(Clone)]
 pub struct Archive {

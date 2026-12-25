@@ -1154,6 +1154,8 @@ impl GlueMgr {
                 if self.selected.is_none() {
                     self.selected = select_by_name(&self.holder, realm_name);
                 }
+                #[cfg(target_arch = "wasm32")]
+                self.open_on_characters();
                 match &self.selected {
                     Some(r) => {
                         info!("glue: the connect dials {:?}", r.name);
@@ -1173,6 +1175,23 @@ impl GlueMgr {
                 }
             }
             OpKind::Auth | OpKind::CharList => {}
+        }
+    }
+
+    /// In a page (`web/`) the way in leads to the characters and never to the list of realms: on the
+    /// realm of the last time, else on one that has some of the player's, else on the first that is
+    /// up. It counts as chosen by them, so that a list with nobody on it stays up too. Change Realm
+    /// is there as ever.
+    #[cfg(target_arch = "wasm32")]
+    fn open_on_characters(&mut self) {
+        const OFFLINE: u8 = 0x02;
+        if self.selected.is_none() {
+            let mut up = self.holder.iter().filter(|r| r.flags & OFFLINE == 0);
+            self.selected = up.clone().find(|r| r.characters > 0).or(up.next()).cloned();
+        }
+        if self.selected.is_some() {
+            self.realm_cells.chosen = Some(0);
+            self.cells_moved = true;
         }
     }
 

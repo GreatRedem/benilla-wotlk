@@ -1,0 +1,29 @@
+# The browser build: the client as upstream has it, compiled for a page. A workspace of its own, so
+# that no file of upstream's changes for it. `build.mjs` hands it upstream's lock file and patches,
+# and the stand-ins beside this file for the few packages a browser has no use for.
+[workspace]
+
+[package]
+name = "benilla-web"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+benilla-app = { path = "../crates/benilla-app", default-features = false }
+# WebGPU in place of the WebGL2 that bevy's defaults bring.
+bevy = { version = "0.18.1", default-features = false, features = ["webgpu"] }
+wasm-bindgen = "0.2"
+# The page's own random numbers, for each version in the tree.
+getrandom_02 = { package = "getrandom", version = "0.2", features = ["js"] }
+getrandom_03 = { package = "getrandom", version = "0.3", features = ["wasm_js"] }
+
+# As upstream's `release`, with a link that ends in minutes and nothing the page does not run.
+[profile.release]
+lto = "thin"
+codegen-units = 16
+panic = "abort"
+strip = "debuginfo"
